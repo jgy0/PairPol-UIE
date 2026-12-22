@@ -48,7 +48,7 @@ def eval(model, testing_data_loader, output_folder,
     print('\nEvaluation:')
     for batch in testing_data_loader:
         with torch.no_grad():
-            input, dop, name = batch[0], batch[1], batch[2]
+            input, name = batch[0], batch[1]
 
 
             if use_input_post:
