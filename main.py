@@ -31,8 +31,8 @@ parser.add_argument('--threads', type=int, default=8, help='number of threads fo
 parser.add_argument('--decay', type=int, default=100, help='learning rate decay type')
 parser.add_argument('--gamma', type=float, default=0.5, help='learning rate decay factor for step decay')
 parser.add_argument('--seed', type=int, default=32, help='random seed to use. Default=32')
-parser.add_argument('--data_train', type=str, default='/home/guangyao/datasets/U2100/train/I/') # 3090        /home/guangyao/code/data/U2100/train/I/
-parser.add_argument('--data_val', type=str, default='/home/guangyao/datasets/U2100/train/I/')   # 3090       /home/guangyao/code/data/U2100/test/I/
+parser.add_argument('--data_train', type=str, default='/home/guangyao/datasets/U2100/train/I/') 
+parser.add_argument('--data_val', type=str, default='/home/guangyao/datasets/U2100/train/I/')   
 parser.add_argument('--rgb_range', type=int, default=1, help='maximum value of RGB')
 parser.add_argument('--save_folder', default='weights/local_8/', help='Location to save checkpoint models')
 parser.add_argument('--logroot', default='logs/local8', help='Location to save logs')
@@ -113,7 +113,7 @@ def train():
         y1, u1, v1 = rgb_to_yuv(J1)
         yt, ut, vt = rgb_to_yuv(Jt1)
         loss_teacher_chroma = (u1 - ut).abs().mean() + (v1 - vt).abs().mean()
-        #  平滑暗区 Mask   不然颜色发紫
+        #  平滑暗区 Mask   
         with torch.no_grad():
             y_in = 0.299 * im1[:, 0:1] + 0.587 * im1[:, 1:2] + 0.114 * im1[:, 2:3]
             m = (y_in > 0.05).float().clamp(0.1, 1.0)  # 给一个 0.1 的保底权重
@@ -139,13 +139,13 @@ def train():
         # -----------------------------
         I_rec = J1 * T1 + (1.0 - T1) * A1
         loss_phy = mse_loss(I_rec, im1)
-        # 下面这个重退化损失加了没啥区别
+        # 
         # lam = np.random.uniform(0, 1)
         # img1_mix = lam * im1 + (1 - lam) * J1
         # J1_mix,_,T1_mix, A1_mix, _ ,_= model(img1_mix)
         # loss_rec = mse_loss(J1_mix, J1.detach())
 
-        # T 平滑：用 edge-aware，而不是固定均值先验
+        # 
         loss_t_smooth = edge_aware_tv_loss(T1, J1.detach())
 
 
@@ -201,9 +201,9 @@ def train():
         else:
             w_dop = 0.01
 
-        # 强迫子图 J1/J2 经过重组后，与完整输入得到的 J3 的对应部分保持一致
+        # 
         # loss_consis = (sub_r1 - J1).abs().mean() + (sub_r2 - J2).abs().mean()
-        #
+        
 
 
         gray = 0.299 * im1[:, 0:1] + 0.587 * im1[:, 1:2] + 0.114 * im1[:, 2:3]
@@ -239,7 +239,7 @@ def train():
         # optimizer.step()
         loss_print = loss_print + loss.item()
         # -----------------------------
-        # 【新增】保存 AWB Teacher 和 模型的恢复结果
+        # 保存 AWB Teacher 和 模型的恢复结果
         # -----------------------------
         if iteration % 100 == 0:
             print("loss_J:", loss_J.item(),
@@ -249,16 +249,14 @@ def train():
                   "loss_dop:",loss_dop.item(),
                   )
 
-            # 创建保存图片的文件夹
+            #
             debug_dir = os.path.join(opt.output_folder, "train_debug")
             os.makedirs(debug_dir, exist_ok=True)
 
-            # 拼接图片进行对比: [原图 | AWB Teacher结果 | 模型最终输出J1]
-            # 把这三者在宽度的维度(dim=3)拼起来，方便直观对比
             with torch.no_grad():
                 vis_img = torch.cat([im1, Jt1, J1], dim=3)
                 save_path = os.path.join(debug_dir, f"epoch_{epoch}_iter_{iteration}.jpg")
-                # 保存为图片
+                # 
                 vutils.save_image(vis_img, save_path, nrow=1, normalize=False)
 
         if iteration % 100 == 0:
