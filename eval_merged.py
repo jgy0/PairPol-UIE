@@ -55,7 +55,7 @@ def eval(model, testing_data_loader, output_folder,
                 input = post_process_for_metrics(input)
 
             input = input.cuda()
-            dop = dop.cuda()
+           
             print(name)
 
             J, Jraw, T, A, g, _ = model(input)  # , dop
